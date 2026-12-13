@@ -47,6 +47,13 @@ main{padding:20px 0 48px}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .f label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .f .w{grid-column:1/-1}
+.fl{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{position:relative;margin:0}.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;min-height:46px;align-items:center;justify-content:center;cursor:pointer;background:var(--card);font-weight:500}
+.seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:-3px}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
 .read{background:#111214;color:#eceef0;border-radius:14px;padding:20px}
 .big{font-size:clamp(48px,11vw,84px);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--acc);font-variant-numeric:tabular-nums}
@@ -94,16 +101,16 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
   <div class="pick"><label for="sel">Today's contract</label><select id="sel"><option value="">Choose a contract…</option></select></div>
 </div></header>
 <nav aria-label="Sections"><div class="wrap">
-  <a href="#time-left" data-v="time-left">Time left</a>
+  <a href="#loi" data-v="loi">LOI Calculator</a>
   <a href="#ncp" data-v="ncp">NCP</a>
   <a href="#contracts" data-v="contracts">Contracts</a>
 </div></nav>
 
 <main class="wrap">
-<section id="v-time-left" class="view" aria-labelledby="h-t">
+<section id="v-loi" class="view" aria-labelledby="h-t">
   <div class="grid">
     <div class="card">
-      <h2 id="h-t">Time left in the store</h2>
+      <h2 id="h-t">LOI Calculator</h2>
       <div class="f">
         <div><label for="t-est">Estimated total count</label><input id="t-est" inputmode="decimal" placeholder="e.g. 250000"></div>
         <div><label for="t-cur">Current total</label><input id="t-cur" inputmode="decimal" placeholder="0"></div>
@@ -111,13 +118,19 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
         <div><label for="t-ppl">People on the clock</label><input id="t-ppl" inputmode="decimal" placeholder="e.g. 10"></div>
         <div><label for="t-start">Start time (e.g. 2100 or 9:00 PM)</label><input id="t-start" placeholder="e.g. 0600" autocomplete="off" autocapitalize="off"><div class="hint" id="t-start-h" style="margin-top:4px"></div></div>
         <div><label for="t-loi">Scheduled LOI (hours, or h:mm)</label><input id="t-loi" inputmode="decimal" placeholder="e.g. 6 or 5:30"></div>
+        <div class="w"><span class="fl" id="lunch-l">Lunches still to come (30 min each)</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lunch-l">
+            <label><input type="radio" name="lunch" value="0" checked><span>None</span></label>
+            <label><input type="radio" name="lunch" value="1"><span>1 lunch</span></label>
+            <label><input type="radio" name="lunch" value="2"><span>2 lunches</span></label>
+          </div></div>
       </div>
-      <p class="hint">CPH is items counted per man-hour, so time left = (estimated total − current total) ÷ (CPH × people on the clock).</p>
+      <p class="hint">CPH is items counted per man-hour, so count time remaining = (estimated total − current total) ÷ (CPH × people on the clock). Each lunch adds 30 minutes to the completion time and projected LOI, but not to the count time remaining.</p>
     </div>
     <div class="read" aria-live="polite">
       <div class="hero">
-        <div><div class="lbl">Estimated time left</div><div class="big" id="t-left">—</div></div>
-        <div><div class="lbl">Est. completion (without lunch)</div><div class="big b2" id="t-fin">—</div></div>
+        <div><div class="lbl">Estimated Count Time Remaining</div><div class="big" id="t-left">—</div></div>
+        <div><div class="lbl" id="t-fin-l">Est. completion (without lunch)</div><div class="big b2" id="t-fin">—</div></div>
       </div>
       <div class="kv">
         <div><span>Left to count</span><strong id="t-rem">—</strong></div>
@@ -128,7 +141,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
         <div><span>CPH needed to hit LOI</span><strong id="t-req">—</strong></div>
       </div>
       <div class="bar" id="t-bar" aria-hidden="true"></div>
-      <div class="legend"><span><b style="background:#8b9099"></b>Elapsed</span><span><b style="background:var(--acc)"></b>Projected remaining</span><span><b style="background:#fff"></b>Scheduled LOI</span></div>
+      <div class="legend"><span><b style="background:#8b9099"></b>Elapsed</span><span><b style="background:var(--acc)"></b>Projected remaining</span><span><b style="background:#ffb38a"></b>Lunch</span><span><b style="background:#fff"></b>Scheduled LOI</span></div>
       <div class="status" id="t-msg">Enter the totals, CPH and people on the clock to get an estimate.</div>
     </div>
   </div>
@@ -219,8 +232,8 @@ const cfg=window.APP_CONFIG||{};
 let contracts=LS.get('contracts',[]);
 
 /* ---------- views ---------- */
-const views=['time-left','ncp','contracts'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'time-left';
+const views=['loi','ncp','contracts'];
+function route(){let h=location.hash.slice(1);if(h==='time-left')h='loi';const v=views.includes(h)?h:'loi';
   $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   $$('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
 addEventListener('hashchange',route);route();
@@ -231,6 +244,10 @@ const saved=LS.get('inputs',{});
 const remember=(id,v)=>{const s=LS.get('inputs',{});s[id]=v;LS.set('inputs',s)};
 fields.forEach(id=>{const el=$('#'+id);if(saved[id]!=null){el.type==='checkbox'?el.checked=saved[id]:el.value=saved[id]}
   el.addEventListener('input',()=>{remember(id,el.type==='checkbox'?el.checked:el.value);calc()})});
+
+const lunchEls=$$('input[name=lunch]'),lunchSaved=String(LS.get('lunch','0'));
+lunchEls.forEach(el=>{el.checked=el.value===lunchSaved;el.addEventListener('change',()=>{LS.set('lunch',el.value);calc()})});
+const lunches=()=>+(lunchEls.find(e=>e.checked)||{value:0}).value;
 
 /* ---------- contract helpers ---------- */
 const cphOf=c=>{const g=num(c.cphGoal),b=num(c.cphBase);return g>0?g:(b>0?b:NaN)};
@@ -253,27 +270,28 @@ function calcTime(){
   if(isFinite(sm)){const d=new Date(now);d.setHours(Math.floor(sm/60),sm%60,0,0);const ahead=d-now;
     if(ahead>12*36e5)d.setDate(d.getDate()-1);else if(ahead<-12*36e5)d.setDate(d.getDate()+1);
     startAt=d;el=Math.max(0,(now-d)/36e5)}
-  const pending=!!startAt&&startAt>now, base=pending?startAt:now;
+  const pending=!!startAt&&startAt>now, base=pending?startAt:now, nl=lunches(), lh=nl*0.5;
+  $('#t-fin-l').textContent=nl?`Est. completion (including ${nl>1?'lunches':'lunch'})`:'Est. completion (without lunch)';
   $('#t-left').innerHTML=ok?esc(fH(Math.max(left,0)))+'<small>h:mm</small>':'—';
   $('#t-rem').textContent=isFinite(rem)?fN(rem):'—';
   $('#t-pct').textContent=est>0&&isFinite(cur)?fP(cur/est*100):'—';
-  const fin=ok?new Date(base.getTime()+Math.max(left,0)*36e5):null;
+  const fin=ok?new Date(base.getTime()+(Math.max(left,0)+lh)*36e5):null;
   $('#t-fin').innerHTML=fin?(()=>{const t=fClock(fin.getHours()*60+fin.getMinutes()).split(' ');return esc(t[0])+'<small>'+esc(t[1])+'</small>'})():'—';
   $('#t-el').textContent=pending?'Not started':(isFinite(el)?fH(el):'—');
-  const ploi=el+Math.max(left,0), diff=ploi-loi, cmp=ok&&isFinite(el)&&isFinite(loi);
+  const ploi=el+Math.max(left,0)+lh, diff=ploi-loi, cmp=ok&&isFinite(el)&&isFinite(loi);
   $('#t-ploi').textContent=ok&&isFinite(el)?fH(ploi):'—';
   const dEl=$('#t-diff');dEl.className=cmp?(diff>0?'warn':'good'):'';dEl.textContent=cmp?(diff>0?'+':'')+fH(diff):'—';
-  const leftSched=loi-el, req=rem/leftSched/ppl;
+  const leftSched=loi-el-lh, req=rem/leftSched/ppl;
   $('#t-req').textContent=isFinite(req)&&leftSched>0&&rem>0?fN(req):(isFinite(leftSched)&&leftSched<=0?'past LOI':'—');
   const bar=$('#t-bar'),msg=$('#t-msg');
   if(ok&&isFinite(el)){const span=Math.max(ploi,loi||0)||1;
-    bar.innerHTML=`<i style="width:${el/span*100}%;background:#8b9099"></i><i style="width:${Math.max(left,0)/span*100}%;background:var(--acc)"></i>`+(isFinite(loi)?`<span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`:'');}
-  else if(ok&&isFinite(loi)&&left>0){const span=Math.max(left,loi);bar.innerHTML=`<i style="width:${left/span*100}%;background:var(--acc)"></i><span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`}
+    bar.innerHTML=`<i style="width:${el/span*100}%;background:#8b9099"></i><i style="width:${Math.max(left,0)/span*100}%;background:var(--acc)"></i><i style="width:${lh/span*100}%;background:#ffb38a"></i>`+(isFinite(loi)?`<span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`:'');}
+  else if(ok&&isFinite(loi)&&left>0){const span=Math.max(left+lh,loi);bar.innerHTML=`<i style="width:${left/span*100}%;background:var(--acc)"></i><i style="width:${lh/span*100}%;background:#ffb38a"></i><span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`}
   else bar.innerHTML='';
   if(!ok)msg.textContent='Enter the totals, CPH and people on the clock to get an estimate.';
   else if(rem<=0)msg.textContent='Current total has reached the estimate. Time to wrap up and reconcile.';
-  else if(cmp&&pending)msg.textContent=`Store starts at ${fClock(sm)}. `+(diff>0?`At this pace the count runs ${fH(diff)} over the scheduled LOI; the team would need about ${fN(req)} CPH to finish on schedule.`:`At this pace the count finishes ${fH(-diff)} under the scheduled LOI.`);
-  else if(cmp)msg.textContent=diff>0?`Tracking ${fH(diff)} over the scheduled LOI. The team would need about ${fN(req)} CPH to finish on schedule.`:`On pace to finish ${fH(-diff)} under the scheduled LOI.`;
+  else if(cmp&&pending)msg.textContent=`Store starts at ${fClock(sm)}. `+(Math.abs(diff)<1/60?'At this pace the count finishes right on the scheduled LOI.':diff>0?`At this pace the count runs ${fH(diff)} over the scheduled LOI; the team would need about ${fN(req)} CPH to finish on schedule.`:`At this pace the count finishes ${fH(-diff)} under the scheduled LOI.`);
+  else if(cmp)msg.textContent=Math.abs(diff)<1/60?'On pace to finish right on the scheduled LOI.':diff>0?`Tracking ${fH(diff)} over the scheduled LOI. The team would need about ${fN(req)} CPH to finish on schedule.`:`On pace to finish ${fH(-diff)} under the scheduled LOI.`;
   else msg.textContent='Add the start time to compare against the scheduled LOI.';
 }
 
@@ -312,7 +330,7 @@ function renderList(){
 }
 $('#q').addEventListener('input',renderList);
 $('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-use]');if(!b)return;
-  $('#sel').value=b.dataset.use;LS.set('sel',b.dataset.use);applyContract(contracts.find(c=>c.id===b.dataset.use));renderList();location.hash='time-left'});
+  $('#sel').value=b.dataset.use;LS.set('sel',b.dataset.use);applyContract(contracts.find(c=>c.id===b.dataset.use));renderList();location.hash='loi'});
 
 /* ---------- Google Sheet loading ---------- */
 const src=()=>({url:LS.get('sheetUrl',cfg.sheetUrl||''),tab:LS.get('sheetTab',cfg.sheetTab||'')});
