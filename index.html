@@ -26,10 +26,16 @@ button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--l
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 header{background:#111214;color:#eceef0;padding-top:env(safe-area-inset-top)}
-header .wrap{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;padding-top:20px;padding-bottom:14px}
+header .wrap{position:relative;display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;padding-top:20px;padding-bottom:14px}
 header h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.02em}
 header h1 b{color:var(--acc);font-weight:600}
 header p{margin:4px 0 0;color:#a3a8b0;font-size:15px}
+.disc-b{position:absolute;top:12px;right:16px;min-height:36px;padding:6px 12px;font-size:14px;background:transparent;border:1px solid #3a3d44;color:#c9ccd1}
+header h1{padding-right:120px}
+#disc{border:0;border-radius:14px;padding:22px;max-width:560px;width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:var(--card);color:var(--ink)}
+#disc::backdrop{background:rgba(0,0,0,.55)}
+#disc h2{font-size:22px;margin-bottom:12px}#disc p{margin:0 0 14px}
+#disc button{float:right;margin-top:4px}
 .pick{flex:1 1 280px;max-width:440px;margin-left:auto}
 .pick label{display:block;font-size:13px;color:#a3a8b0;margin-bottom:4px}
 .pick select{background:#1d1f22;border-color:#3a3d44;color:#fff}
@@ -100,6 +106,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
 </head>
 <body>
 <header><div class="wrap">
+  <button class="disc-b" id="disc-b" type="button" aria-haspopup="dialog">Disclaimer</button>
   <div><h1>Contract <b>metrics</b></h1><p>LOI, NCP and CPH by account, with live-event calculators</p></div>
   <div class="pick"><label for="sel">Today's contract</label><select id="sel"><option value="">Choose a contract…</option></select></div>
 </div></header>
@@ -198,6 +205,14 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
 </section>
 </main>
 
+<dialog id="disc" aria-labelledby="disc-h">
+  <h2 id="disc-h">Disclaimer</h2>
+  <p>Disclaimer: This application is not paid for or sponsored by PICS/Muscalino Inventory Service and is a personal project. This application is not required and should not be required to be used by any PICS or Muscalino personnel, and is intended only as an assisting tool.</p>
+  <p>The information contained within may not be guaranteed to be accurate and may not be updated to the most current values. If you are confused about any information contained within this application, please reach out to your local office's point of contact, as they will have access to the most recent values.</p>
+  <p>The information contained within this application is meant as an aide only, and does not supersede any instruction given by your immediate leadership.</p>
+  <button type="button" class="btn" id="disc-x">Close</button>
+</dialog>
+
 <script src="config.js"></script>
 <script>
 {
@@ -225,6 +240,12 @@ const cfg=window.APP_CONFIG||{};
 
 let contracts=LS.get('contracts',[]),calcLoi=NaN;
 try{localStorage.removeItem('cm.sheetUrl');localStorage.removeItem('cm.sheetTab')}catch{}
+
+/* ---------- disclaimer ---------- */
+const disc=$('#disc');
+$('#disc-b').addEventListener('click',()=>{try{disc.showModal()}catch{disc.setAttribute('open','')}});
+$('#disc-x').addEventListener('click',()=>disc.close());
+disc.addEventListener('click',e=>{if(e.target===disc)disc.close()});
 
 /* ---------- views ---------- */
 const views=['loi','ncp','contracts'];
