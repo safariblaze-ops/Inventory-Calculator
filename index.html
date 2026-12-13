@@ -143,11 +143,12 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
         <div><label for="n-team">Team members, incl. supervisor</label><input id="n-team" inputmode="decimal" placeholder="e.g. 12"></div>
         <div><label for="n-brk">10-minute breaks per person</label><input id="n-brk" inputmode="decimal" placeholder="e.g. 2"></div>
         <div><label for="n-sup">Supervisor counting time (hours)</label><input id="n-sup" inputmode="decimal" placeholder="e.g. 3.5"></div>
+        <div><label for="n-st">Startup/meeting (minutes per person)</label><input id="n-st" inputmode="decimal" placeholder="e.g. 15"></div>
+        <div><label for="n-wrap">Wrap-up (total minutes)</label><input id="n-wrap" inputmode="decimal" placeholder="e.g. 60"></div>
         <div><label for="n-oth">Other downtime so far (team minutes)</label><input id="n-oth" inputmode="decimal" placeholder="e.g. 25"></div>
         <div><label for="n-goal">Goal NCP (%)</label><input id="n-goal" inputmode="decimal" placeholder="e.g. 15"></div>
-        <div class="w"><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input id="n-sb" type="checkbox" checked style="width:22px;min-height:22px;height:22px;accent-color:var(--acc)">Supervisor takes the breaks too</label></div>
       </div>
-      <p class="hint">NCP = time on the clock not counting ÷ total time on the clock. Breaks are counted as exactly 10 minutes each. Supervisor non-count time = LOI − supervisor counting time.</p>
+      <p class="hint">NCP = time on the clock not counting ÷ total time on the clock. Everyone, supervisor included, takes the breaks (exactly 10 minutes each). Supervisor non-count time = LOI − supervisor counting time. Startup/meeting is the time between clock-in and count start, for everyone. Wrap-up is time on the clock after the count (supervisor wrap-up, pulling yellows), added up across everyone who stays. Both add to the time on the clock and count as non-count time.</p>
     </div>
     <div class="read" aria-live="polite">
       <div class="lbl">Wiggle room left, per counter</div>
@@ -161,7 +162,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
         <div><span>Already used / planned</span><strong id="n-used">—</strong></div>
       </div>
       <div class="bar" id="n-bar" aria-hidden="true"></div>
-      <div class="legend"><span><b style="background:#8b9099"></b>Breaks</span><span><b style="background:#c9ccd1"></b>Supervisor duties</span><span><b style="background:var(--acc)"></b>Other downtime</span><span><b style="background:#2f7d55"></b>Wiggle room</span><span><b style="background:#fff"></b>Goal</span></div>
+      <div class="legend"><span><b style="background:#8b9099"></b>Breaks</span><span><b style="background:#c9ccd1"></b>Supervisor duties</span><span><b style="background:#5e6470"></b>Startup/meeting</span><span><b style="background:#ffb38a"></b>Wrap-up</span><span><b style="background:var(--acc)"></b>Other downtime</span><span><b style="background:#2f7d55"></b>Wiggle room</span><span><b style="background:#fff"></b>Goal</span></div>
       <div class="status" id="n-msg">Fill in the fields to see the team's NCP.</div>
     </div>
   </div>
@@ -178,7 +179,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
 
   <details class="card">
     <summary>Data source</summary>
-    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), <b>Start Time</b> (military time, e.g. 2100), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
+    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), <b>Standard Start Time</b> (military time, e.g. 2100), <b>Wrap-Up Default</b> (hours; filled into the wrap-up field as minutes), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
     <div class="f" style="margin-top:12px">
       <div class="w"><label for="s-url">Google Sheet link</label><input id="s-url" type="url"></div>
       <div><label for="s-tab">Tab name</label><input id="s-tab"></div>
@@ -224,7 +225,7 @@ function route(){const v=views.includes(location.hash.slice(1))?location.hash.sl
 addEventListener('hashchange',route);route();
 
 /* ---------- inputs remembered on this device ---------- */
-const fields=['t-est','t-cur','t-cph','t-ppl','t-start','t-loi','n-loi','n-team','n-brk','n-sup','n-oth','n-goal','n-sb'];
+const fields=['t-est','t-cur','t-cph','t-ppl','t-start','t-loi','n-loi','n-team','n-brk','n-sup','n-st','n-wrap','n-oth','n-goal'];
 const saved=LS.get('inputs',{});
 const remember=(id,v)=>{const s=LS.get('inputs',{});s[id]=v;LS.set('inputs',s)};
 fields.forEach(id=>{const el=$('#'+id);if(saved[id]!=null){el.type==='checkbox'?el.checked=saved[id]:el.value=saved[id]}
@@ -238,6 +239,7 @@ function fillSelect(){const sel=$('#sel'),cur=LS.get('sel','');
 function applyContract(c){if(!c)return;
   const set=(id,v)=>{if(isFinite(v)){$('#'+id).value=String(v);remember(id,String(v))}};
   set('t-loi',hrs(c.loi));set('n-loi',hrs(c.loi));set('t-cph',cphOf(c));set('n-goal',pctIn(c.ncp));
+  const wm=Math.round(hrs(c.wrap)*60);if(isFinite(wm)){$('#n-wrap').value=String(wm);remember('n-wrap',String(wm))}
   const sm=parseTime(c.start);if(isFinite(sm)){$('#t-start').value=fMil(sm);remember('t-start',fMil(sm))}calc();}
 $('#sel').addEventListener('change',e=>{LS.set('sel',e.target.value);applyContract(contracts.find(c=>c.id===e.target.value));renderList()});
 
@@ -276,10 +278,10 @@ function calcTime(){
 
 /* ---------- NCP ---------- */
 function calcNcp(){
-  const L=hrs($('#n-loi').value),N=num($('#n-team').value),B=num($('#n-brk').value)||0,sup=hrs($('#n-sup').value),oth=num($('#n-oth').value)||0,g=pctIn($('#n-goal').value),sb=$('#n-sb').checked;
+  const L=hrs($('#n-loi').value),N=num($('#n-team').value),B=num($('#n-brk').value)||0,sup=hrs($('#n-sup').value),oth=num($('#n-oth').value)||0,g=pctIn($('#n-goal').value),stm=num($('#n-st').value)||0,wrap=num($('#n-wrap').value)||0;
   const ok=L>0&&N>=1, hasG=isFinite(g);
-  const tot=L*60*N, brk=B*10*(sb?N:N-1), supNon=Math.max(0,(L-(isFinite(sup)?sup:L))*60);
-  const used=brk+supNon+oth, ncp=used/tot*100, allowed=g/100*tot, wig=allowed-used, counters=Math.max(N-1,1), wpp=wig/counters;
+  const start=stm*N, tot=L*60*N+start+wrap, brk=B*10*N, supNon=Math.max(0,(L-(isFinite(sup)?sup:L))*60);
+  const used=brk+supNon+start+wrap+oth, ncp=used/tot*100, allowed=g/100*tot, wig=allowed-used, counters=Math.max(N-1,1), wpp=wig/counters;
   const c=$('#n-cur');c.textContent=ok?fP(ncp):'—';c.className=ok&&hasG?(ncp>g?'warn':'good'):'';
   $('#n-g').textContent=fP(g);$('#n-tot').textContent=ok?fH(tot/60)+' h':'—';
   $('#n-all').textContent=ok&&hasG?fM(allowed):'—';$('#n-used').textContent=ok?fM(used):'—';
@@ -287,9 +289,9 @@ function calcNcp(){
   const big=$('#n-wpp');big.innerHTML=ok&&hasG?esc(fM(wpp))+'<small>each</small>':'—';big.style.color=ok&&hasG&&wig<0?'#ff6b6b':'';
   const bar=$('#n-bar'),msg=$('#n-msg');
   if(ok&&hasG){const span=Math.max(used,allowed)*1.08||1,w=v=>Math.max(v,0)/span*100;
-    bar.innerHTML=`<i style="width:${w(brk)}%;background:#8b9099"></i><i style="width:${w(supNon)}%;background:#c9ccd1"></i><i style="width:${w(oth)}%;background:var(--acc)"></i><i style="width:${w(wig)}%;background:#2f7d55"></i><span class="mark" style="left:calc(${w(allowed)}% - 1px)"></span>`;
+    bar.innerHTML=`<i style="width:${w(brk)}%;background:#8b9099"></i><i style="width:${w(supNon)}%;background:#c9ccd1"></i><i style="width:${w(start)}%;background:#5e6470"></i><i style="width:${w(wrap)}%;background:#ffb38a"></i><i style="width:${w(oth)}%;background:var(--acc)"></i><i style="width:${w(wig)}%;background:#2f7d55"></i><span class="mark" style="left:calc(${w(allowed)}% - 1px)"></span>`;
     if(wig>=0)msg.textContent=`The team can lose ${fM(wig)} more to downtime and still hit ${fP(g)}: about ${fM(wpp)} for each of ${counters} counter${counters>1?'s':''}.`;
-    else{const needSup=L-(allowed-brk-oth)/60;msg.textContent=`Over goal by ${fM(-wig)}. `+(needSup>0&&needSup<=L&&isFinite(sup)?`The supervisor would need to count about ${fH(needSup)} to get back to ${fP(g)}.`:'Cutting supervisor duties alone won’t get back to goal.')}
+    else{const needSup=L-(allowed-(used-supNon))/60;msg.textContent=`Over goal by ${fM(-wig)}. `+(needSup>0&&needSup<=L&&isFinite(sup)?`The supervisor would need to count about ${fH(needSup)} to get back to ${fP(g)}.`:'Cutting supervisor duties alone won’t get back to goal.')}
   }else{bar.innerHTML='';msg.textContent=ok?'Add the goal NCP to see the wiggle room.':'Fill in the LOI and team size to see the team’s NCP.'}
 }
 function calc(){calcTime();calcNcp()}
@@ -321,7 +323,7 @@ function csvParse(t){const rows=[];let r=[],f='',q=false;
 function toContracts(rows){if(!rows.length)return[];
   const h=rows[0].map(s=>s.trim().toLowerCase());
   const col=re=>h.findIndex(s=>re.test(s));
-  const ix={name:col(/contract|account|customer name|^name/),num:col(/customer (number|#|no)|cust.*num/),cphBase:col(/cph base|base/),cphGoal:col(/cph goal/),ncp:col(/ncp|non.?count/),loi:col(/cycle|loi|length/),proc:col(/proc|sop|link/),notes:col(/note|comment/),start:col(/start/)};
+  const ix={name:col(/contract|account|customer name|^name/),num:col(/customer (number|#|no)|cust.*num/),cphBase:col(/cph base|base/),cphGoal:col(/cph goal/),ncp:col(/ncp|non.?count/),loi:col(/cycle|loi|length/),proc:col(/proc|sop|link/),notes:col(/note|comment/),start:col(/start/),wrap:col(/wrap/)};
   if(ix.name<0)throw new Error('No “Contract Name” column found in the sheet.');
   const seen={};
   return rows.slice(1).map(r=>{const o={};for(const k in ix)o[k]=ix[k]>=0?String(r[ix[k]]??'').trim():'';
