@@ -106,7 +106,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
       <h2 id="h-t">Time left in the store</h2>
       <div class="f">
         <div><label for="t-est">Estimated total count</label><input id="t-est" inputmode="decimal" placeholder="e.g. 250000"></div>
-        <div><label for="t-cur">Current total</label><input id="t-cur" inputmode="decimal" placeholder="e.g. 162500"></div>
+        <div><label for="t-cur">Current total</label><input id="t-cur" inputmode="decimal" placeholder="0"></div>
         <div><label for="t-cph">Expected CPH, rest of day</label><input id="t-cph" inputmode="decimal" placeholder="e.g. 4500"></div>
         <div><label for="t-ppl">People on the clock</label><input id="t-ppl" inputmode="decimal" placeholder="e.g. 10"></div>
         <div><label for="t-start">Start time (e.g. 2100 or 9:00 PM)</label><input id="t-start" placeholder="e.g. 0600" autocomplete="off" autocapitalize="off"><div class="hint" id="t-start-h" style="margin-top:4px"></div></div>
@@ -243,7 +243,7 @@ $('#sel').addEventListener('change',e=>{LS.set('sel',e.target.value);applyContra
 
 /* ---------- time left ---------- */
 function calcTime(){
-  const est=num($('#t-est').value),cur=num($('#t-cur').value),cph=num($('#t-cph').value),ppl=num($('#t-ppl').value),loi=hrs($('#t-loi').value);
+  const est=num($('#t-est').value),cur=$('#t-cur').value.trim()===''?0:num($('#t-cur').value),cph=num($('#t-cph').value),ppl=num($('#t-ppl').value),loi=hrs($('#t-loi').value);
   const rate=cph*ppl, rem=est-cur, left=rem/rate, ok=isFinite(left)&&rate>0;
   const now=new Date(),stRaw=$('#t-start').value,sm=parseTime(stRaw);let el=NaN,startAt=null;
   $('#t-start-h').textContent=stRaw.trim()?(isFinite(sm)?'= '+fClock(sm):'Couldn\u2019t read that time. Try 2100 or 9:00 PM.'):'';
