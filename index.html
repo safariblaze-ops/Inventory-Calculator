@@ -151,18 +151,19 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
       <p class="hint">NCP = time on the clock not counting ÷ total time on the clock. Everyone, supervisor included, takes the breaks (exactly 10 minutes each). Supervisor non-count time = LOI − supervisor counting time. Startup/meeting is the time between clock-in and count start, for everyone. Wrap-up is time on the clock after the count (supervisor wrap-up, pulling yellows), added up across everyone who stays. Both add to the time on the clock and count as non-count time.</p>
     </div>
     <div class="read" aria-live="polite">
-      <div class="lbl">Wiggle room left, per counter</div>
-      <div class="big" id="n-wpp">—</div>
+      <div class="hero">
+        <div><div class="lbl">Current NCP</div><div class="big" id="n-cur">—</div></div>
+        <div><div class="lbl">Goal NCP</div><div class="big b2" id="n-g">—</div></div>
+      </div>
       <div class="kv">
-        <div><span>Current NCP</span><strong id="n-cur">—</strong></div>
-        <div><span>Goal NCP</span><strong id="n-g">—</strong></div>
-        <div><span>Wiggle room, whole team</span><strong id="n-wt">—</strong></div>
+        <div><span>Downtime left, whole team</span><strong id="n-wt">—</strong></div>
+        <div><span>Downtime left, per counter</span><strong id="n-wpp">—</strong></div>
         <div><span>Total time on the clock</span><strong id="n-tot">—</strong></div>
         <div><span>Allowed non-count</span><strong id="n-all">—</strong></div>
         <div><span>Already used / planned</span><strong id="n-used">—</strong></div>
       </div>
       <div class="bar" id="n-bar" aria-hidden="true"></div>
-      <div class="legend"><span><b style="background:#8b9099"></b>Breaks</span><span><b style="background:#c9ccd1"></b>Supervisor duties</span><span><b style="background:#5e6470"></b>Startup/meeting</span><span><b style="background:#ffb38a"></b>Wrap-up</span><span><b style="background:var(--acc)"></b>Other downtime</span><span><b style="background:#2f7d55"></b>Wiggle room</span><span><b style="background:#fff"></b>Goal</span></div>
+      <div class="legend"><span><b style="background:#8b9099"></b>Breaks</span><span><b style="background:#c9ccd1"></b>Supervisor duties</span><span><b style="background:#5e6470"></b>Startup/meeting</span><span><b style="background:#ffb38a"></b>Wrap-up</span><span><b style="background:var(--acc)"></b>Other downtime</span><span><b style="background:#2f7d55"></b>Downtime left</span><span><b style="background:#fff"></b>Goal</span></div>
       <div class="status" id="n-msg">Fill in the fields to see the team's NCP.</div>
     </div>
   </div>
@@ -282,16 +283,17 @@ function calcNcp(){
   const ok=L>0&&N>=1, hasG=isFinite(g);
   const start=stm*N, tot=L*60*N+start+wrap, brk=B*10*N, supNon=Math.max(0,(L-(isFinite(sup)?sup:L))*60);
   const used=brk+supNon+start+wrap+oth, ncp=used/tot*100, allowed=g/100*tot, wig=allowed-used, counters=Math.max(N-1,1), wpp=wig/counters;
-  const c=$('#n-cur');c.textContent=ok?fP(ncp):'—';c.className=ok&&hasG?(ncp>g?'warn':'good'):'';
+  const c=$('#n-cur');c.textContent=ok?fP(ncp):'—';c.style.color=ok&&hasG&&ncp>g?'#ff6b6b':'';
   $('#n-g').textContent=fP(g);$('#n-tot').textContent=ok?fH(tot/60)+' h':'—';
   $('#n-all').textContent=ok&&hasG?fM(allowed):'—';$('#n-used').textContent=ok?fM(used):'—';
   const wt=$('#n-wt');wt.textContent=ok&&hasG?fM(wig):'—';wt.className=ok&&wig<0?'warn':'';
-  const big=$('#n-wpp');big.innerHTML=ok&&hasG?esc(fM(wpp))+'<small>each</small>':'—';big.style.color=ok&&hasG&&wig<0?'#ff6b6b':'';
+  const pp=$('#n-wpp');pp.textContent=ok&&hasG?(wig<0?'None':fM(wpp)):'—';pp.className=ok&&hasG&&wig<0?'warn':'';
   const bar=$('#n-bar'),msg=$('#n-msg');
   if(ok&&hasG){const span=Math.max(used,allowed)*1.08||1,w=v=>Math.max(v,0)/span*100;
     bar.innerHTML=`<i style="width:${w(brk)}%;background:#8b9099"></i><i style="width:${w(supNon)}%;background:#c9ccd1"></i><i style="width:${w(start)}%;background:#5e6470"></i><i style="width:${w(wrap)}%;background:#ffb38a"></i><i style="width:${w(oth)}%;background:var(--acc)"></i><i style="width:${w(wig)}%;background:#2f7d55"></i><span class="mark" style="left:calc(${w(allowed)}% - 1px)"></span>`;
-    if(wig>=0)msg.textContent=`The team can lose ${fM(wig)} more to downtime and still hit ${fP(g)}: about ${fM(wpp)} for each of ${counters} counter${counters>1?'s':''}.`;
-    else{const needSup=L-(allowed-(used-supNon))/60;msg.textContent=`Over goal by ${fM(-wig)}. `+(needSup>0&&needSup<=L&&isFinite(sup)?`The supervisor would need to count about ${fH(needSup)} to get back to ${fP(g)}.`:'Cutting supervisor duties alone won’t get back to goal.')}
+    const mins=m=>{m=Math.floor(m);return m+' minute'+(m===1?'':'s')};
+    if(wig>=0)msg.textContent=`To meet the ${fP(g)} goal, less than ${mins(wig)} of downtime can occur across the whole team between now and the end of inventory. That is under ${mins(wpp)} per counter.`;
+    else{const needSup=L-(allowed-(used-supNon))/60;msg.textContent=`The plan is already ${mins(Math.ceil(-wig))} over the ${fP(g)} goal before any extra downtime. Every further minute of downtime pushes NCP higher. `+(needSup>0&&needSup<=L&&isFinite(sup)?`To get back to goal, the supervisor needs to count about ${fH(needSup)}.`:'Cutting supervisor duties alone won’t get back to goal.')}
   }else{bar.innerHTML='';msg.textContent=ok?'Add the goal NCP to see the wiggle room.':'Fill in the LOI and team size to see the team’s NCP.'}
 }
 function calc(){calcTime();calcNcp()}
