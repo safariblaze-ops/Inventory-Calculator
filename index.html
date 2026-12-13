@@ -54,6 +54,7 @@ main{padding:20px 0 48px}
 .seg span{display:flex;min-height:46px;align-items:center;justify-content:center;cursor:pointer;background:var(--card);font-weight:500}
 .seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
 .seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:-3px}
+.callout{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:light-dark(#fff1e9,#2e1d14);border:1px solid light-dark(#ffc7a8,#6b3519);font-size:15px;font-weight:500}.callout a{color:var(--acc);font-weight:600}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
 .read{background:#111214;color:#eceef0;border-radius:14px;padding:20px}
 .big{font-size:clamp(48px,11vw,84px);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--acc);font-variant-numeric:tabular-nums}
@@ -151,6 +152,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
   <div class="grid">
     <div class="card">
       <h2 id="h-n">Non-count percentage</h2>
+      <p class="callout">Be sure to adjust your LOI based on the <a href="#loi">LOI calculator</a> - your NCP may change accordingly!</p>
       <div class="f">
         <div><label for="n-loi">Length of inventory (hours, or h:mm)</label><input id="n-loi" inputmode="decimal" placeholder="e.g. 6"></div>
         <div><label for="n-team">Team members, incl. supervisor</label><input id="n-team" inputmode="decimal" placeholder="e.g. 12"></div>
