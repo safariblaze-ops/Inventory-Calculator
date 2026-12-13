@@ -54,6 +54,7 @@ main{padding:20px 0 48px}
 .seg span{display:flex;min-height:46px;align-items:center;justify-content:center;cursor:pointer;background:var(--card);font-weight:500}
 .seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
 .seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:-3px}
+.row{display:flex;gap:8px}.row input{flex:1 1 40%}.imp{flex:1 1 60%;min-height:46px;border-color:var(--acc);color:var(--acc);font-weight:600}.imp:disabled{border-color:var(--line);color:var(--mute);cursor:default}
 .callout{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:light-dark(#fff1e9,#2e1d14);border:1px solid light-dark(#ffc7a8,#6b3519);font-size:15px;font-weight:500}.callout a{color:var(--acc);font-weight:600}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
 .read{background:#111214;color:#eceef0;border-radius:14px;padding:20px}
@@ -154,7 +155,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
       <h2 id="h-n">Non-count percentage</h2>
       <p class="callout">Be sure to adjust your LOI based on the <a href="#loi">LOI calculator</a> - your NCP may change accordingly!</p>
       <div class="f">
-        <div><label for="n-loi">Length of inventory (hours, or h:mm)</label><input id="n-loi" inputmode="decimal" placeholder="e.g. 6"></div>
+        <div class="w"><label for="n-loi">Length of inventory (hours, or h:mm)</label><div class="row"><input id="n-loi" inputmode="decimal" placeholder="e.g. 6"><button type="button" id="n-imp" class="imp" disabled>Use calculated LOI</button></div><div class="hint" id="n-imp-h" style="margin-top:4px"></div></div>
         <div><label for="n-team">Team members, incl. supervisor</label><input id="n-team" inputmode="decimal" placeholder="e.g. 12"></div>
         <div><label for="n-brk">10-minute breaks per person</label><input id="n-brk" inputmode="decimal" placeholder="e.g. 2"></div>
         <div><label for="n-sup">Supervisor counting time (hours)</label><input id="n-sup" inputmode="decimal" placeholder="e.g. 3.5"></div>
@@ -231,7 +232,7 @@ const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'c';
 const cfg=window.APP_CONFIG||{};
 
-let contracts=LS.get('contracts',[]);
+let contracts=LS.get('contracts',[]),calcLoi=NaN;
 
 /* ---------- views ---------- */
 const views=['loi','ncp','contracts'];
@@ -280,6 +281,10 @@ function calcTime(){
   const fin=ok?new Date(base.getTime()+(Math.max(left,0)+lh)*36e5):null;
   $('#t-fin').innerHTML=fin?(()=>{const t=fClock(fin.getHours()*60+fin.getMinutes()).split(' ');return esc(t[0])+'<small>'+esc(t[1])+'</small>'})():'—';
   $('#t-el').textContent=pending?'Not started':(isFinite(el)?fH(el):'—');
+  calcLoi=ok&&isFinite(el)?el+Math.max(left,0):NaN;
+  const ib=$('#n-imp');ib.disabled=!isFinite(calcLoi);ib.textContent=isFinite(calcLoi)?`Use calculated LOI (${fH(calcLoi)})`:'Use calculated LOI';
+  if(!isFinite(calcLoi)&&!$('#n-imp-h').dataset.k)$('#n-imp-h').textContent='Fill in the LOI calculator, including the start time, to import its LOI.';
+  else if(isFinite(calcLoi)&&!$('#n-imp-h').dataset.k)$('#n-imp-h').textContent=nl?'Lunches are left out, since they aren\u2019t time on the clock.':'';
   const ploi=el+Math.max(left,0)+lh, diff=ploi-loi, cmp=ok&&isFinite(el)&&isFinite(loi);
   $('#t-ploi').textContent=ok&&isFinite(el)?fH(ploi):'—';
   const dEl=$('#t-diff');dEl.className=cmp?(diff>0?'warn':'good'):'';dEl.textContent=cmp?(diff>0?'+':'')+fH(diff):'—';
@@ -317,6 +322,8 @@ function calcNcp(){
   }else{bar.innerHTML='';msg.textContent=ok?'Add the goal NCP to see the wiggle room.':'Fill in the LOI and team size to see the team’s NCP.'}
 }
 function calc(){calcTime();calcNcp()}
+$('#n-imp').addEventListener('click',()=>{if(!isFinite(calcLoi))return;const v=fH(calcLoi);$('#n-loi').value=v;remember('n-loi',v);calcNcp();
+  const h=$('#n-imp-h');h.dataset.k=1;h.textContent=`LOI set to ${v} from the LOI calculator.`;setTimeout(()=>{delete h.dataset.k;calcTime()},4000)});
 setInterval(calcTime,30000);calc();
 
 /* ---------- contracts list ---------- */
