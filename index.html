@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contract metrics</title>
+<meta name="description" content="Contract goals plus LOI/CPH and NCP calculators for inventory teams.">
+<meta name="theme-color" content="#111214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#585c63,#9ba1a9);--line:light-dark(#d0d2d6,#30333a);--acc:#ff4f00;--ok:light-dark(#0a7a3a,#45d98a);--bad:light-dark(#c4161c,#ff6b6b);--soft:light-dark(#f4f4f5,#25282c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:500}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:#111214;color:#eceef0;padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;padding-top:20px;padding-bottom:14px}
+header h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.02em}
+header h1 b{color:var(--acc);font-weight:600}
+header p{margin:4px 0 0;color:#a3a8b0;font-size:15px}
+.pick{flex:1 1 280px;max-width:440px;margin-left:auto}
+.pick label{display:block;font-size:13px;color:#a3a8b0;margin-bottom:4px}
+.pick select{background:#1d1f22;border-color:#3a3d44;color:#fff}
+nav{position:sticky;top:0;z-index:5;background:#111214;border-top:1px solid #26292e}
+nav .wrap{display:flex;gap:4px}
+nav a{flex:1;text-align:center;color:#c9ccd1;text-decoration:none;padding:13px 6px;font-weight:500;border-bottom:3px solid transparent;white-space:nowrap}
+nav a[aria-current=page]{color:#fff;border-bottom-color:var(--acc)}
+
+main{padding:20px 0 48px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:20px;margin-bottom:12px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.f .w{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.read{background:#111214;color:#eceef0;border-radius:14px;padding:20px}
+.big{font-size:clamp(48px,11vw,84px);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--acc);font-variant-numeric:tabular-nums}
+.big small{font-size:.32em;color:#a3a8b0;font-weight:500;letter-spacing:0;margin-left:6px}
+.lbl{font-size:14px;color:#a3a8b0;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:18px}
+.kv div{border-top:1px solid #33363c;padding-top:8px}
+.kv span{display:block;font-size:13px;color:#a3a8b0}
+.kv strong{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.good{color:#45d98a!important}.warn{color:#ff6b6b!important}
+.bar{position:relative;display:flex;height:34px;border-radius:6px;overflow:hidden;background:#2a2d32;margin-top:20px}
+.bar i{display:block;height:100%}
+.mark{position:absolute;top:-6px;bottom:-6px;width:3px;background:#fff;border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#c9ccd1;margin-top:10px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.status{margin-top:16px;padding:12px 14px;border-radius:10px;background:#1d1f22;font-size:15px}
+
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.top h2{font-size:clamp(24px,4vw,32px);margin-right:auto}
+.top input{max-width:300px}
+.btn{background:var(--acc);border-color:var(--acc);color:#fff}
+.sync{font-size:14px;color:var(--mute);margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.ct{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ct.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.ct h3{font-size:20px}
+.ct .num{font-size:13px;color:var(--mute);margin-top:4px}
+.m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.m div{background:var(--soft);border-radius:8px;padding:8px 10px}
+.m span{display:block;font-size:12px;color:var(--mute)}
+.m strong{font-size:20px;font-variant-numeric:tabular-nums}
+.ct p{margin:0;font-size:14px;color:var(--mute);white-space:pre-wrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+details.card{margin-top:20px}
+details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
+.note{font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Contract <b>metrics</b></h1><p>LOI, NCP and CPH by account, with live-event calculators</p></div>
+  <div class="pick"><label for="sel">Today's contract</label><select id="sel"><option value="">Choose a contract…</option></select></div>
+</div></header>
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#time-left" data-v="time-left">Time left</a>
+  <a href="#ncp" data-v="ncp">NCP</a>
+  <a href="#contracts" data-v="contracts">Contracts</a>
+</div></nav>
+
+<main class="wrap">
+<section id="v-time-left" class="view" aria-labelledby="h-t">
+  <div class="grid">
+    <div class="card">
+      <h2 id="h-t">Time left in the store</h2>
+      <div class="f">
+        <div><label for="t-est">Estimated total count</label><input id="t-est" inputmode="decimal" placeholder="e.g. 250000"></div>
+        <div><label for="t-cur">Current total</label><input id="t-cur" inputmode="decimal" placeholder="e.g. 162500"></div>
+        <div><label for="t-cph">Expected CPH, rest of day</label><input id="t-cph" inputmode="decimal" placeholder="e.g. 4500"></div>
+        <div><label for="t-ppl">People on the clock</label><input id="t-ppl" inputmode="decimal" placeholder="e.g. 10"></div>
+        <div><label for="t-start">Start time (optional)</label><input id="t-start" type="time"></div>
+        <div><label for="t-loi">Scheduled LOI (hours, or h:mm)</label><input id="t-loi" inputmode="decimal" placeholder="e.g. 6 or 5:30"></div>
+      </div>
+      <p class="hint">CPH is items counted per man-hour, so time left = (estimated total − current total) ÷ (CPH × people on the clock).</p>
+    </div>
+    <div class="read" aria-live="polite">
+      <div class="lbl">Estimated time left</div>
+      <div class="big" id="t-left">—</div>
+      <div class="kv">
+        <div><span>Left to count</span><strong id="t-rem">—</strong></div>
+        <div><span>Counted so far</span><strong id="t-pct">—</strong></div>
+        <div><span>Projected finish</span><strong id="t-fin">—</strong></div>
+        <div><span>Projected LOI</span><strong id="t-ploi">—</strong></div>
+        <div><span>vs scheduled LOI</span><strong id="t-diff">—</strong></div>
+        <div><span>CPH needed to hit LOI</span><strong id="t-req">—</strong></div>
+      </div>
+      <div class="bar" id="t-bar" aria-hidden="true"></div>
+      <div class="legend"><span><b style="background:#8b9099"></b>Elapsed</span><span><b style="background:var(--acc)"></b>Projected remaining</span><span><b style="background:#fff"></b>Scheduled LOI</span></div>
+      <div class="status" id="t-msg">Enter the totals, CPH and people on the clock to get an estimate.</div>
+    </div>
+  </div>
+</section>
+
+<section id="v-ncp" class="view" aria-labelledby="h-n">
+  <div class="grid">
+    <div class="card">
+      <h2 id="h-n">Non-count percentage</h2>
+      <div class="f">
+        <div><label for="n-loi">Length of inventory (hours, or h:mm)</label><input id="n-loi" inputmode="decimal" placeholder="e.g. 6"></div>
+        <div><label for="n-team">Team members, incl. supervisor</label><input id="n-team" inputmode="decimal" placeholder="e.g. 12"></div>
+        <div><label for="n-brk">10-minute breaks per person</label><input id="n-brk" inputmode="decimal" placeholder="e.g. 2"></div>
+        <div><label for="n-sup">Supervisor counting time (hours)</label><input id="n-sup" inputmode="decimal" placeholder="e.g. 3.5"></div>
+        <div><label for="n-oth">Other downtime so far (team minutes)</label><input id="n-oth" inputmode="decimal" placeholder="e.g. 25"></div>
+        <div><label for="n-goal">Goal NCP (%)</label><input id="n-goal" inputmode="decimal" placeholder="e.g. 15"></div>
+        <div class="w"><label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input id="n-sb" type="checkbox" checked style="width:22px;min-height:22px;height:22px;accent-color:var(--acc)">Supervisor takes the breaks too</label></div>
+      </div>
+      <p class="hint">NCP = time on the clock not counting ÷ total time on the clock. Breaks are counted as exactly 10 minutes each. Supervisor non-count time = LOI − supervisor counting time.</p>
+    </div>
+    <div class="read" aria-live="polite">
+      <div class="lbl">Wiggle room left, per counter</div>
+      <div class="big" id="n-wpp">—</div>
+      <div class="kv">
+        <div><span>Current NCP</span><strong id="n-cur">—</strong></div>
+        <div><span>Goal NCP</span><strong id="n-g">—</strong></div>
+        <div><span>Wiggle room, whole team</span><strong id="n-wt">—</strong></div>
+        <div><span>Total time on the clock</span><strong id="n-tot">—</strong></div>
+        <div><span>Allowed non-count</span><strong id="n-all">—</strong></div>
+        <div><span>Already used / planned</span><strong id="n-used">—</strong></div>
+      </div>
+      <div class="bar" id="n-bar" aria-hidden="true"></div>
+      <div class="legend"><span><b style="background:#8b9099"></b>Breaks</span><span><b style="background:#c9ccd1"></b>Supervisor duties</span><span><b style="background:var(--acc)"></b>Other downtime</span><span><b style="background:#2f7d55"></b>Wiggle room</span><span><b style="background:#fff"></b>Goal</span></div>
+      <div class="status" id="n-msg">Fill in the fields to see the team's NCP.</div>
+    </div>
+  </div>
+</section>
+
+<section id="v-contracts" class="view" aria-labelledby="h-c">
+  <div class="top">
+    <h2 id="h-c">Contracts</h2>
+    <input id="q" type="search" placeholder="Search contracts" aria-label="Search contracts">
+    <button class="btn" id="refresh">Refresh</button>
+  </div>
+  <p class="sync" id="sync">Loading contracts…</p>
+  <div class="cards" id="list"></div>
+
+  <details class="card">
+    <summary>Data source</summary>
+    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
+    <div class="f" style="margin-top:12px">
+      <div class="w"><label for="s-url">Google Sheet link</label><input id="s-url" type="url"></div>
+      <div><label for="s-tab">Tab name</label><input id="s-tab"></div>
+      <div style="display:flex;align-items:end;gap:8px"><button class="btn" id="s-save">Save and load</button><button id="s-reset">Reset</button></div>
+    </div>
+    <p class="note"><a id="s-open" href="#" target="_blank" rel="noopener">Open the sheet</a></p>
+  </details>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('cm.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('cm.'+k,JSON.stringify(v))}catch{}}};
+const num=v=>{const n=parseFloat(String(v??'').replace(/[,\s%]/g,''));return isFinite(n)?n:NaN};
+const hrs=v=>{v=String(v??'').trim();if(!v)return NaN;if(v.includes(':')){const[h,m]=v.split(':');return(num(h)||0)+(num(m)||0)/60}return num(v)};
+const pctIn=v=>{const n=num(v);return !isFinite(n)?NaN:(n<=1&&!String(v).includes('%')?n*100:n)};
+const fH=h=>{if(!isFinite(h))return'—';const s=h<0?'−':'';h=Math.abs(h);let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0}return s+H+':'+String(M).padStart(2,'0')};
+const fM=m=>{if(!isFinite(m))return'—';const s=m<0?'−':'';m=Math.abs(m);return m>=60?s+fH(m/60):s+Math.round(m)+' min'};
+const fN=n=>isFinite(n)?Math.round(n).toLocaleString():'—';
+const fP=n=>isFinite(n)?(Math.round(n*10)/10)+'%':'—';
+const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'c';
+const cfg=window.APP_CONFIG||{};
+
+let contracts=LS.get('contracts',[]);
+
+/* ---------- views ---------- */
+const views=['time-left','ncp','contracts'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'time-left';
+  $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  $$('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
+addEventListener('hashchange',route);route();
+
+/* ---------- inputs remembered on this device ---------- */
+const fields=['t-est','t-cur','t-cph','t-ppl','t-start','t-loi','n-loi','n-team','n-brk','n-sup','n-oth','n-goal','n-sb'];
+const saved=LS.get('inputs',{});
+const remember=(id,v)=>{const s=LS.get('inputs',{});s[id]=v;LS.set('inputs',s)};
+fields.forEach(id=>{const el=$('#'+id);if(saved[id]!=null){el.type==='checkbox'?el.checked=saved[id]:el.value=saved[id]}
+  el.addEventListener('input',()=>{remember(id,el.type==='checkbox'?el.checked:el.value);calc()})});
+
+/* ---------- contract helpers ---------- */
+const cphOf=c=>{const g=num(c.cphGoal),b=num(c.cphBase);return g>0?g:(b>0?b:NaN)};
+function fillSelect(){const sel=$('#sel'),cur=LS.get('sel','');
+  sel.innerHTML='<option value="">Choose a contract…</option>'+contracts.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if(contracts.some(c=>c.id===cur))sel.value=cur;}
+function applyContract(c){if(!c)return;
+  const set=(id,v)=>{if(isFinite(v)){$('#'+id).value=String(v);remember(id,String(v))}};
+  set('t-loi',hrs(c.loi));set('n-loi',hrs(c.loi));set('t-cph',cphOf(c));set('n-goal',pctIn(c.ncp));calc();}
+$('#sel').addEventListener('change',e=>{LS.set('sel',e.target.value);applyContract(contracts.find(c=>c.id===e.target.value));renderList()});
+
+/* ---------- time left ---------- */
+function calcTime(){
+  const est=num($('#t-est').value),cur=num($('#t-cur').value),cph=num($('#t-cph').value),ppl=num($('#t-ppl').value),loi=hrs($('#t-loi').value);
+  const rate=cph*ppl, rem=est-cur, left=rem/rate, ok=isFinite(left)&&rate>0;
+  const now=new Date();let el=NaN;const st=$('#t-start').value;
+  if(st){const[h,m]=st.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);let ms=now-d;if(ms<0)ms+=864e5;el=ms/36e5}
+  $('#t-left').innerHTML=ok?esc(fH(Math.max(left,0)))+'<small>h:mm</small>':'—';
+  $('#t-rem').textContent=isFinite(rem)?fN(rem):'—';
+  $('#t-pct').textContent=est>0&&isFinite(cur)?fP(cur/est*100):'—';
+  $('#t-fin').textContent=ok?new Date(now.getTime()+Math.max(left,0)*36e5).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'—';
+  const ploi=el+Math.max(left,0), diff=ploi-loi, cmp=ok&&isFinite(el)&&isFinite(loi);
+  $('#t-ploi').textContent=ok&&isFinite(el)?fH(ploi):'—';
+  const dEl=$('#t-diff');dEl.className=cmp?(diff>0?'warn':'good'):'';dEl.textContent=cmp?(diff>0?'+':'')+fH(diff):'—';
+  const leftSched=loi-el, req=rem/leftSched/ppl;
+  $('#t-req').textContent=isFinite(req)&&leftSched>0&&rem>0?fN(req):(isFinite(leftSched)&&leftSched<=0?'past LOI':'—');
+  const bar=$('#t-bar'),msg=$('#t-msg');
+  if(ok&&isFinite(el)){const span=Math.max(ploi,loi||0)||1;
+    bar.innerHTML=`<i style="width:${el/span*100}%;background:#8b9099"></i><i style="width:${Math.max(left,0)/span*100}%;background:var(--acc)"></i>`+(isFinite(loi)?`<span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`:'');}
+  else if(ok&&isFinite(loi)&&left>0){const span=Math.max(left,loi);bar.innerHTML=`<i style="width:${left/span*100}%;background:var(--acc)"></i><span class="mark" style="left:calc(${loi/span*100}% - 1px)"></span>`}
+  else bar.innerHTML='';
+  if(!ok)msg.textContent='Enter the totals, CPH and people on the clock to get an estimate.';
+  else if(rem<=0)msg.textContent='Current total has reached the estimate. Time to wrap up and reconcile.';
+  else if(cmp)msg.textContent=diff>0?`Tracking ${fH(diff)} over the scheduled LOI. The team would need about ${fN(req)} CPH to finish on schedule.`:`On pace to finish ${fH(-diff)} under the scheduled LOI.`;
+  else msg.textContent='Add the start time to compare against the scheduled LOI.';
+}
+
+/* ---------- NCP ---------- */
+function calcNcp(){
+  const L=hrs($('#n-loi').value),N=num($('#n-team').value),B=num($('#n-brk').value)||0,sup=hrs($('#n-sup').value),oth=num($('#n-oth').value)||0,g=pctIn($('#n-goal').value),sb=$('#n-sb').checked;
+  const ok=L>0&&N>=1, hasG=isFinite(g);
+  const tot=L*60*N, brk=B*10*(sb?N:N-1), supNon=Math.max(0,(L-(isFinite(sup)?sup:L))*60);
+  const used=brk+supNon+oth, ncp=used/tot*100, allowed=g/100*tot, wig=allowed-used, counters=Math.max(N-1,1), wpp=wig/counters;
+  const c=$('#n-cur');c.textContent=ok?fP(ncp):'—';c.className=ok&&hasG?(ncp>g?'warn':'good'):'';
+  $('#n-g').textContent=fP(g);$('#n-tot').textContent=ok?fH(tot/60)+' h':'—';
+  $('#n-all').textContent=ok&&hasG?fM(allowed):'—';$('#n-used').textContent=ok?fM(used):'—';
+  const wt=$('#n-wt');wt.textContent=ok&&hasG?fM(wig):'—';wt.className=ok&&wig<0?'warn':'';
+  const big=$('#n-wpp');big.innerHTML=ok&&hasG?esc(fM(wpp))+'<small>each</small>':'—';big.style.color=ok&&hasG&&wig<0?'#ff6b6b':'';
+  const bar=$('#n-bar'),msg=$('#n-msg');
+  if(ok&&hasG){const span=Math.max(used,allowed)*1.08||1,w=v=>Math.max(v,0)/span*100;
+    bar.innerHTML=`<i style="width:${w(brk)}%;background:#8b9099"></i><i style="width:${w(supNon)}%;background:#c9ccd1"></i><i style="width:${w(oth)}%;background:var(--acc)"></i><i style="width:${w(wig)}%;background:#2f7d55"></i><span class="mark" style="left:calc(${w(allowed)}% - 1px)"></span>`;
+    if(wig>=0)msg.textContent=`The team can lose ${fM(wig)} more to downtime and still hit ${fP(g)}: about ${fM(wpp)} for each of ${counters} counter${counters>1?'s':''}.`;
+    else{const needSup=L-(allowed-brk-oth)/60;msg.textContent=`Over goal by ${fM(-wig)}. `+(needSup>0&&needSup<=L&&isFinite(sup)?`The supervisor would need to count about ${fH(needSup)} to get back to ${fP(g)}.`:'Cutting supervisor duties alone won’t get back to goal.')}
+  }else{bar.innerHTML='';msg.textContent=ok?'Add the goal NCP to see the wiggle room.':'Fill in the LOI and team size to see the team’s NCP.'}
+}
+function calc(){calcTime();calcNcp()}
+setInterval(calcTime,30000);calc();
+
+/* ---------- contracts list ---------- */
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(),sel=$('#sel').value;
+  const rows=contracts.filter(c=>!q||(c.name+' '+c.num+' '+c.notes).toLowerCase().includes(q));
+  $('#list').innerHTML=rows.length?rows.map(c=>{const u=safeUrl(c.proc),cph=cphOf(c),fromBase=!(num(c.cphGoal)>0)&&cph>0;return `<article class="ct${c.id===sel?' cur':''}">
+    <div><h3>${esc(c.name)}</h3>${c.num?`<div class="num">Customer #${esc(c.num)}</div>`:''}</div>
+    <div class="m"><div><span>Sched. LOI</span><strong>${esc(fH(hrs(c.loi)))}</strong></div><div><span>Goal NCP</span><strong>${esc(fP(pctIn(c.ncp)))}</strong></div><div><span>${fromBase?'CPH (base)':'Goal CPH'}</span><strong>${esc(fN(cph))}</strong></div></div>
+    ${c.notes?`<p>${esc(c.notes)}</p>`:''}
+    <div class="acts">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Procedures</a>`:''}<button data-use="${esc(c.id)}">Use today</button></div>
+  </article>`}).join(''):`<div class="empty">${contracts.length?'No contracts match that search.':'No contracts loaded yet. Check the data source below.'}</div>`;
+}
+$('#q').addEventListener('input',renderList);
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-use]');if(!b)return;
+  $('#sel').value=b.dataset.use;LS.set('sel',b.dataset.use);applyContract(contracts.find(c=>c.id===b.dataset.use));renderList();location.hash='time-left'});
+
+/* ---------- Google Sheet loading ---------- */
+const src=()=>({url:LS.get('sheetUrl',cfg.sheetUrl||''),tab:LS.get('sheetTab',cfg.sheetTab||'')});
+const sheetId=u=>(String(u).match(/\/d\/([a-zA-Z0-9_-]{20,})/)||[])[1]||'';
+function csvParse(t){const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(f);f=''}else if(ch==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(ch!=='\r')f+=ch}
+  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))}
+function toContracts(rows){if(!rows.length)return[];
+  const h=rows[0].map(s=>s.trim().toLowerCase());
+  const col=re=>h.findIndex(s=>re.test(s));
+  const ix={name:col(/contract|account|customer name|^name/),num:col(/customer (number|#|no)|cust.*num/),cphBase:col(/cph base|base/),cphGoal:col(/cph goal/),ncp:col(/ncp|non.?count/),loi:col(/cycle|loi|length/),proc:col(/proc|sop|link/),notes:col(/note|comment/)};
+  if(ix.name<0)throw new Error('No “Contract Name” column found in the sheet.');
+  const seen={};
+  return rows.slice(1).map(r=>{const o={};for(const k in ix)o[k]=ix[k]>=0?String(r[ix[k]]??'').trim():'';
+    let id=slug(o.name);seen[id]=(seen[id]||0)+1;if(seen[id]>1)id+='-'+seen[id];o.id=id;return o}).filter(o=>o.name);}
+async function load(){
+  const {url,tab}=src(),id=sheetId(url),sync=$('#sync');
+  $('#s-url').value=url;$('#s-tab').value=tab;$('#s-open').href=safeUrl(url)||'#';
+  if(!id){sync.textContent='No valid Google Sheet link set. Add one under Data source.';return}
+  sync.textContent='Loading contracts…';
+  try{
+    const res=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1${tab?'&sheet='+encodeURIComponent(tab):''}&t=${Date.now()}`,{cache:'no-store'});
+    if(!res.ok)throw new Error('The sheet returned an error ('+res.status+').');
+    const text=await res.text();
+    if(/^\s*</.test(text))throw new Error('Couldn’t read the sheet. Make sure it’s shared as “Anyone with the link can view”.');
+    const list=toContracts(csvParse(text));
+    contracts=list;LS.set('contracts',list);LS.set('loadedAt',Date.now());
+    fillSelect();renderList();
+    sync.textContent=`${list.length} contracts, updated ${new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`;
+  }catch(err){
+    const at=LS.get('loadedAt',0);
+    sync.textContent=(err&&err.message&&!/fetch/i.test(err.message)?err.message+' ':'Offline or the sheet couldn’t be reached. ')+(contracts.length&&at?`Showing the copy from ${new Date(at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'');
+  }
+}
+$('#refresh').addEventListener('click',load);
+$('#s-save').addEventListener('click',()=>{const u=$('#s-url').value.trim();if(!sheetId(u)){$('#sync').textContent='That doesn’t look like a Google Sheets link.';return}
+  LS.set('sheetUrl',u);LS.set('sheetTab',$('#s-tab').value.trim());load()});
+$('#s-reset').addEventListener('click',()=>{try{localStorage.removeItem('cm.sheetUrl');localStorage.removeItem('cm.sheetTab')}catch{}load()});
+
+fillSelect();renderList();load();
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
