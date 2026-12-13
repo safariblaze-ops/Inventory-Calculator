@@ -1,7 +1,7 @@
 // Keeps the app usable with poor or no signal.
 // App files: network first, falling back to the cached copy.
 // Contract data is cached by the page itself (localStorage), so Google requests pass straight through.
-const CACHE = "contract-metrics-v11";
+const CACHE = "contract-metrics-v12";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
