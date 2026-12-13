@@ -29,7 +29,7 @@ The app reads the sheet set in `config.js`. The sheet must be shared as **Anyone
 
 Columns are matched by header name, so their order doesn't matter. Edit the sheet, then tap **Refresh** on the Contracts tab.
 
-To point the app at a different sheet or tab, edit `config.js`, or change it on one phone under **Contracts → Data source**.
+To point the app at a different sheet or tab, edit `config.js`. The app doesn't show the sheet link to users, but anyone who opens the site's source can still find it in `config.js`, so keep only the columns the app needs in the shared sheet.
 
 ## Hosting with GitHub Pages
 

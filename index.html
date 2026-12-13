@@ -194,16 +194,6 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
   <p class="sync" id="sync">Loading contracts…</p>
   <div class="cards" id="list"></div>
 
-  <details class="card">
-    <summary>Data source</summary>
-    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), <b>Standard Start Time</b> (military time, e.g. 2100), <b>Wrap-Up Default</b> (hours; filled into the wrap-up field as minutes), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
-    <div class="f" style="margin-top:12px">
-      <div class="w"><label for="s-url">Google Sheet link</label><input id="s-url" type="url"></div>
-      <div><label for="s-tab">Tab name</label><input id="s-tab"></div>
-      <div style="display:flex;align-items:end;gap:8px"><button class="btn" id="s-save">Save and load</button><button id="s-reset">Reset</button></div>
-    </div>
-    <p class="note"><a id="s-open" href="#" target="_blank" rel="noopener">Open the sheet</a></p>
-  </details>
 </section>
 </main>
 
@@ -233,6 +223,7 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 const cfg=window.APP_CONFIG||{};
 
 let contracts=LS.get('contracts',[]),calcLoi=NaN;
+try{localStorage.removeItem('cm.sheetUrl');localStorage.removeItem('cm.sheetTab')}catch{}
 
 /* ---------- views ---------- */
 const views=['loi','ncp','contracts'];
@@ -342,7 +333,7 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-us
   $('#sel').value=b.dataset.use;LS.set('sel',b.dataset.use);applyContract(contracts.find(c=>c.id===b.dataset.use));renderList();location.hash='loi'});
 
 /* ---------- Google Sheet loading ---------- */
-const src=()=>({url:LS.get('sheetUrl',cfg.sheetUrl||''),tab:LS.get('sheetTab',cfg.sheetTab||'')});
+const src=()=>({url:cfg.sheetUrl||'',tab:cfg.sheetTab||''});
 const sheetId=u=>(String(u).match(/\/d\/([a-zA-Z0-9_-]{20,})/)||[])[1]||'';
 function csvParse(t){const rows=[];let r=[],f='',q=false;
   for(let i=0;i<t.length;i++){const ch=t[i];
@@ -359,14 +350,13 @@ function toContracts(rows){if(!rows.length)return[];
     let id=slug(o.name);seen[id]=(seen[id]||0)+1;if(seen[id]>1)id+='-'+seen[id];o.id=id;return o}).filter(o=>o.name);}
 async function load(){
   const {url,tab}=src(),id=sheetId(url),sync=$('#sync');
-  $('#s-url').value=url;$('#s-tab').value=tab;$('#s-open').href=safeUrl(url)||'#';
-  if(!id){sync.textContent='No valid Google Sheet link set. Add one under Data source.';return}
+  if(!id){sync.textContent='The contract list isn\u2019t set up yet. Ask your manager.';return}
   sync.textContent='Loading contracts…';
   try{
     const res=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1${tab?'&sheet='+encodeURIComponent(tab):''}&t=${Date.now()}`,{cache:'no-store'});
     if(!res.ok)throw new Error('The sheet returned an error ('+res.status+').');
     const text=await res.text();
-    if(/^\s*</.test(text))throw new Error('Couldn’t read the sheet. Make sure it’s shared as “Anyone with the link can view”.');
+    if(/^\s*</.test(text))throw new Error('Couldn\u2019t load the contract list.');
     const list=toContracts(csvParse(text));
     contracts=list;LS.set('contracts',list);LS.set('loadedAt',Date.now());
     fillSelect();renderList();
@@ -377,9 +367,6 @@ async function load(){
   }
 }
 $('#refresh').addEventListener('click',load);
-$('#s-save').addEventListener('click',()=>{const u=$('#s-url').value.trim();if(!sheetId(u)){$('#sync').textContent='That doesn’t look like a Google Sheets link.';return}
-  LS.set('sheetUrl',u);LS.set('sheetTab',$('#s-tab').value.trim());load()});
-$('#s-reset').addEventListener('click',()=>{try{localStorage.removeItem('cm.sheetUrl');localStorage.removeItem('cm.sheetTab')}catch{}load()});
 
 fillSelect();renderList();load();
 
