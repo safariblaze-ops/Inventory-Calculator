@@ -4,7 +4,7 @@ Calculator for Muscalino/PICS contracts. A phone-friendly web app that shows eac
 
 ## What it does
 
-- **Time left:** time left = (estimated total − current total) ÷ (CPH × people on the clock). Shows the projected finish time and, with a start time, the projected LOI against the scheduled LOI and the CPH needed to finish on schedule.
+- **Time left:** start times can be typed as military time (`2100`) or with AM/PM (`9:00 PM`). Time left = (estimated total − current total) ÷ (CPH × people on the clock). Shows the estimated completion time (without lunch) next to it and, with a start time, the projected LOI against the scheduled LOI and the CPH needed to finish on schedule.
 - **NCP:** NCP = time on the clock not counting ÷ total time on the clock. Counts 10-minute breaks, supervisor non-count time (LOI − supervisor counting time) and any other downtime, then shows the current NCP and the wiggle room left for the team and per counter.
 - **Contracts:** reads the contract list from the Google Sheet. Picking "Today's contract" fills in the LOI, CPH and NCP goal on both calculators.
 
@@ -22,6 +22,7 @@ The app reads the sheet set in `config.js`. The sheet must be shared as **Anyone
 | NCP Goal | Goal NCP as a percent (`15` = 15%) |
 | CPH Goal | Starting CPH for the time-left calculator |
 | CPH Base Number | Used when CPH Goal is blank (a value of 0 counts as blank) |
+| Start Time | *Optional.* Usual start time in military time (`0600`, `2100`). Team members can change it in the calculator |
 | Procedures | *Optional.* A link (starting with `https://`) to the account's procedures |
 | Notes | *Optional.* Shown on the contract card |
 

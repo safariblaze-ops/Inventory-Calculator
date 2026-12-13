@@ -51,6 +51,7 @@ main{padding:20px 0 48px}
 .read{background:#111214;color:#eceef0;border-radius:14px;padding:20px}
 .big{font-size:clamp(48px,11vw,84px);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--acc);font-variant-numeric:tabular-nums}
 .big small{font-size:.32em;color:#a3a8b0;font-weight:500;letter-spacing:0;margin-left:6px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}.hero .big{font-size:clamp(40px,10vw,84px)}.hero .b2{color:#eceef0;font-size:clamp(28px,7vw,64px)}.b2 small{font-size:.45em}
 .lbl{font-size:14px;color:#a3a8b0;margin-bottom:6px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:18px}
 .kv div{border-top:1px solid #33363c;padding-top:8px}
@@ -108,18 +109,20 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
         <div><label for="t-cur">Current total</label><input id="t-cur" inputmode="decimal" placeholder="e.g. 162500"></div>
         <div><label for="t-cph">Expected CPH, rest of day</label><input id="t-cph" inputmode="decimal" placeholder="e.g. 4500"></div>
         <div><label for="t-ppl">People on the clock</label><input id="t-ppl" inputmode="decimal" placeholder="e.g. 10"></div>
-        <div><label for="t-start">Start time (optional)</label><input id="t-start" type="time"></div>
+        <div><label for="t-start">Start time (e.g. 2100 or 9:00 PM)</label><input id="t-start" placeholder="e.g. 0600" autocomplete="off" autocapitalize="off"><div class="hint" id="t-start-h" style="margin-top:4px"></div></div>
         <div><label for="t-loi">Scheduled LOI (hours, or h:mm)</label><input id="t-loi" inputmode="decimal" placeholder="e.g. 6 or 5:30"></div>
       </div>
       <p class="hint">CPH is items counted per man-hour, so time left = (estimated total − current total) ÷ (CPH × people on the clock).</p>
     </div>
     <div class="read" aria-live="polite">
-      <div class="lbl">Estimated time left</div>
-      <div class="big" id="t-left">—</div>
+      <div class="hero">
+        <div><div class="lbl">Estimated time left</div><div class="big" id="t-left">—</div></div>
+        <div><div class="lbl">Est. completion (without lunch)</div><div class="big b2" id="t-fin">—</div></div>
+      </div>
       <div class="kv">
         <div><span>Left to count</span><strong id="t-rem">—</strong></div>
         <div><span>Counted so far</span><strong id="t-pct">—</strong></div>
-        <div><span>Projected finish</span><strong id="t-fin">—</strong></div>
+        <div><span>Time elapsed</span><strong id="t-el">—</strong></div>
         <div><span>Projected LOI</span><strong id="t-ploi">—</strong></div>
         <div><span>vs scheduled LOI</span><strong id="t-diff">—</strong></div>
         <div><span>CPH needed to hit LOI</span><strong id="t-req">—</strong></div>
@@ -175,7 +178,7 @@ details summary{cursor:pointer;font-weight:600;font-size:18px;min-height:32px}
 
   <details class="card">
     <summary>Data source</summary>
-    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
+    <p class="note">Contracts come from the Google Sheet below, which must be shared as “Anyone with the link can view”. Edit the sheet to change goals; tap Refresh here to pull the changes. Columns used: <b>Contract Name</b>, <b>Customer Number</b>, <b>Cycle Length</b> (scheduled LOI in hours), <b>NCP Goal</b>, <b>CPH Goal</b>, <b>CPH Base Number</b> (used when the goal is blank), <b>Start Time</b> (military time, e.g. 2100), and optionally <b>Procedures</b> (a link) and <b>Notes</b>.</p>
     <div class="f" style="margin-top:12px">
       <div class="w"><label for="s-url">Google Sheet link</label><input id="s-url" type="url"></div>
       <div><label for="s-tab">Tab name</label><input id="s-tab"></div>
@@ -197,6 +200,14 @@ const hrs=v=>{v=String(v??'').trim();if(!v)return NaN;if(v.includes(':')){const[
 const pctIn=v=>{const n=num(v);return !isFinite(n)?NaN:(n<=1&&!String(v).includes('%')?n*100:n)};
 const fH=h=>{if(!isFinite(h))return'—';const s=h<0?'−':'';h=Math.abs(h);let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0}return s+H+':'+String(M).padStart(2,'0')};
 const fM=m=>{if(!isFinite(m))return'—';const s=m<0?'−':'';m=Math.abs(m);return m>=60?s+fH(m/60):s+Math.round(m)+' min'};
+const parseTime=v=>{v=String(v??'').trim().toLowerCase();if(!v)return NaN;let h,mi;
+  const c=v.match(/(\d{1,2}):(\d{2})/);
+  if(c){h=+c[1];mi=+c[2]}else{const d=v.match(/^(\d{1,4})/);if(!d)return NaN;const p=d[1];if(p.length<=2){h=+p;mi=0}else{const q=p.padStart(4,'0');h=+q.slice(0,2);mi=+q.slice(2)}}
+  const pm=/\d\s*p/.test(v)||/\bpm?\b/.test(v),am=/\d\s*a/.test(v)||/\bam?\b/.test(v);
+  if(pm||am){if(h<1||h>12)return NaN;if(pm&&h<12)h+=12;if(am&&h===12)h=0}
+  if(h===24&&mi===0)h=0;if(h>23||mi>59)return NaN;return h*60+mi};
+const fClock=m=>{if(!isFinite(m))return'—';const h=Math.floor(m/60)%24,mi=m%60;return((h%12)||12)+':'+String(mi).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+const fMil=m=>String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0');
 const fN=n=>isFinite(n)?Math.round(n).toLocaleString():'—';
 const fP=n=>isFinite(n)?(Math.round(n*10)/10)+'%':'—';
 const safeUrl=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
@@ -226,19 +237,26 @@ function fillSelect(){const sel=$('#sel'),cur=LS.get('sel','');
   if(contracts.some(c=>c.id===cur))sel.value=cur;}
 function applyContract(c){if(!c)return;
   const set=(id,v)=>{if(isFinite(v)){$('#'+id).value=String(v);remember(id,String(v))}};
-  set('t-loi',hrs(c.loi));set('n-loi',hrs(c.loi));set('t-cph',cphOf(c));set('n-goal',pctIn(c.ncp));calc();}
+  set('t-loi',hrs(c.loi));set('n-loi',hrs(c.loi));set('t-cph',cphOf(c));set('n-goal',pctIn(c.ncp));
+  const sm=parseTime(c.start);if(isFinite(sm)){$('#t-start').value=fMil(sm);remember('t-start',fMil(sm))}calc();}
 $('#sel').addEventListener('change',e=>{LS.set('sel',e.target.value);applyContract(contracts.find(c=>c.id===e.target.value));renderList()});
 
 /* ---------- time left ---------- */
 function calcTime(){
   const est=num($('#t-est').value),cur=num($('#t-cur').value),cph=num($('#t-cph').value),ppl=num($('#t-ppl').value),loi=hrs($('#t-loi').value);
   const rate=cph*ppl, rem=est-cur, left=rem/rate, ok=isFinite(left)&&rate>0;
-  const now=new Date();let el=NaN;const st=$('#t-start').value;
-  if(st){const[h,m]=st.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);let ms=now-d;if(ms<0)ms+=864e5;el=ms/36e5}
+  const now=new Date(),stRaw=$('#t-start').value,sm=parseTime(stRaw);let el=NaN,startAt=null;
+  $('#t-start-h').textContent=stRaw.trim()?(isFinite(sm)?'= '+fClock(sm):'Couldn\u2019t read that time. Try 2100 or 9:00 PM.'):'';
+  if(isFinite(sm)){const d=new Date(now);d.setHours(Math.floor(sm/60),sm%60,0,0);const ahead=d-now;
+    if(ahead>12*36e5)d.setDate(d.getDate()-1);else if(ahead<-12*36e5)d.setDate(d.getDate()+1);
+    startAt=d;el=Math.max(0,(now-d)/36e5)}
+  const pending=!!startAt&&startAt>now, base=pending?startAt:now;
   $('#t-left').innerHTML=ok?esc(fH(Math.max(left,0)))+'<small>h:mm</small>':'—';
   $('#t-rem').textContent=isFinite(rem)?fN(rem):'—';
   $('#t-pct').textContent=est>0&&isFinite(cur)?fP(cur/est*100):'—';
-  $('#t-fin').textContent=ok?new Date(now.getTime()+Math.max(left,0)*36e5).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'—';
+  const fin=ok?new Date(base.getTime()+Math.max(left,0)*36e5):null;
+  $('#t-fin').innerHTML=fin?(()=>{const t=fClock(fin.getHours()*60+fin.getMinutes()).split(' ');return esc(t[0])+'<small>'+esc(t[1])+'</small>'})():'—';
+  $('#t-el').textContent=pending?'Not started':(isFinite(el)?fH(el):'—');
   const ploi=el+Math.max(left,0), diff=ploi-loi, cmp=ok&&isFinite(el)&&isFinite(loi);
   $('#t-ploi').textContent=ok&&isFinite(el)?fH(ploi):'—';
   const dEl=$('#t-diff');dEl.className=cmp?(diff>0?'warn':'good'):'';dEl.textContent=cmp?(diff>0?'+':'')+fH(diff):'—';
@@ -251,6 +269,7 @@ function calcTime(){
   else bar.innerHTML='';
   if(!ok)msg.textContent='Enter the totals, CPH and people on the clock to get an estimate.';
   else if(rem<=0)msg.textContent='Current total has reached the estimate. Time to wrap up and reconcile.';
+  else if(cmp&&pending)msg.textContent=`Store starts at ${fClock(sm)}. `+(diff>0?`At this pace the count runs ${fH(diff)} over the scheduled LOI; the team would need about ${fN(req)} CPH to finish on schedule.`:`At this pace the count finishes ${fH(-diff)} under the scheduled LOI.`);
   else if(cmp)msg.textContent=diff>0?`Tracking ${fH(diff)} over the scheduled LOI. The team would need about ${fN(req)} CPH to finish on schedule.`:`On pace to finish ${fH(-diff)} under the scheduled LOI.`;
   else msg.textContent='Add the start time to compare against the scheduled LOI.';
 }
@@ -281,7 +300,7 @@ function renderList(){
   const q=$('#q').value.trim().toLowerCase(),sel=$('#sel').value;
   const rows=contracts.filter(c=>!q||(c.name+' '+c.num+' '+c.notes).toLowerCase().includes(q));
   $('#list').innerHTML=rows.length?rows.map(c=>{const u=safeUrl(c.proc),cph=cphOf(c),fromBase=!(num(c.cphGoal)>0)&&cph>0;return `<article class="ct${c.id===sel?' cur':''}">
-    <div><h3>${esc(c.name)}</h3>${c.num?`<div class="num">Customer #${esc(c.num)}</div>`:''}</div>
+    <div><h3>${esc(c.name)}</h3>${c.num||isFinite(parseTime(c.start))?`<div class="num">${[c.num?'Customer #'+esc(c.num):'',isFinite(parseTime(c.start))?'Starts '+esc(fClock(parseTime(c.start))):''].filter(Boolean).join(' · ')}</div>`:''}</div>
     <div class="m"><div><span>Sched. LOI</span><strong>${esc(fH(hrs(c.loi)))}</strong></div><div><span>Goal NCP</span><strong>${esc(fP(pctIn(c.ncp)))}</strong></div><div><span>${fromBase?'CPH (base)':'Goal CPH'}</span><strong>${esc(fN(cph))}</strong></div></div>
     ${c.notes?`<p>${esc(c.notes)}</p>`:''}
     <div class="acts">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Procedures</a>`:''}<button data-use="${esc(c.id)}">Use today</button></div>
@@ -302,7 +321,7 @@ function csvParse(t){const rows=[];let r=[],f='',q=false;
 function toContracts(rows){if(!rows.length)return[];
   const h=rows[0].map(s=>s.trim().toLowerCase());
   const col=re=>h.findIndex(s=>re.test(s));
-  const ix={name:col(/contract|account|customer name|^name/),num:col(/customer (number|#|no)|cust.*num/),cphBase:col(/cph base|base/),cphGoal:col(/cph goal/),ncp:col(/ncp|non.?count/),loi:col(/cycle|loi|length/),proc:col(/proc|sop|link/),notes:col(/note|comment/)};
+  const ix={name:col(/contract|account|customer name|^name/),num:col(/customer (number|#|no)|cust.*num/),cphBase:col(/cph base|base/),cphGoal:col(/cph goal/),ncp:col(/ncp|non.?count/),loi:col(/cycle|loi|length/),proc:col(/proc|sop|link/),notes:col(/note|comment/),start:col(/start/)};
   if(ix.name<0)throw new Error('No “Contract Name” column found in the sheet.');
   const seen={};
   return rows.slice(1).map(r=>{const o={};for(const k in ix)o[k]=ix[k]>=0?String(r[ix[k]]??'').trim():'';
